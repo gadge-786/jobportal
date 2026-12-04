@@ -18,18 +18,24 @@ export function generateStaticParams() {
 const nameOf = (slug) => slug === 'all-india' ? 'Central Government' : stateLabel(slug, false)
 const nameMr = (slug) => slug === 'all-india' ? 'केंद्र सरकार' : stateLabel(slug, true)
 
+// Newest added or updated first (updated_at only moves on a real content change).
+const when = (j) => new Date(j.updated_at || j.created_at).getTime() || 0
+// Every category first, private jobs last; inside each group newest first.
+export const sortOpenings = (list) =>
+  [...list].sort((a, b) => ((a.category === 'private') - (b.category === 'private')) || (when(b) - when(a)))
+
 const getData = cache(async (slug) => {
   let q = supabase
     .from('jobs')
     .select('id,title,category,last_date,created_at,updated_at,details_table')
     .eq('is_active', true)
-    .order('created_at', { ascending: false })
+    .order('updated_at', { ascending: false, nullsFirst: false })   // newest added or updated first
     .limit(1000)
   q = slug === 'all-india' ? q.is('state', null) : q.eq('state', slug)
   const { data } = await q
   const all = data || []
   return {
-    openings: all.filter(j => !NON_OPENINGS.includes(j.category)),
+    openings: sortOpenings(all.filter(j => !NON_OPENINGS.includes(j.category))),
     admit: all.filter(j => j.category === 'admit-cards').slice(0, 8),
     results: all.filter(j => j.category === 'results').slice(0, 8),
     keys: all.filter(j => j.category === 'answer-keys').slice(0, 8),
