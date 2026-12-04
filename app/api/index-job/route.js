@@ -14,8 +14,13 @@ export async function POST(request) {
   if (!job || !job.id) {
     return NextResponse.json({ error: 'Missing job data' }, { status: 400 })
   }
+  // Hidden jobs (drafts) are not public yet. They are announced to Google when you press Show,
+  // because the update trigger fires when is_active changes to true.
+  if (job.is_active === false) {
+    return NextResponse.json({ skipped: true, reason: 'Job is hidden (draft)' })
+  }
   if (!isJobOpening(job.title)) {
-  return NextResponse.json({ skipped: true, reason: 'Not a job opening' })
+    return NextResponse.json({ skipped: true, reason: 'Not a job opening' })
   }
 
   const url = `https://dwarsing.in/jobs/${job.id}`
