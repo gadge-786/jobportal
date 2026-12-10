@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from './LanguageProvider'
 import { stateLabel } from '../lib/states'
+import { stateBucket } from '../lib/stateKey'
 
 const MR = 'mr'
 const COLOR = '#1a56db'
@@ -26,7 +27,8 @@ export default function StatesBox() {
       const counts = {}
       for (const j of data || []) {
         if (NON_OPENINGS.includes(j.category)) continue // count real openings only
-        const key = (String(j.state || '').trim().toLowerCase().replace(/\s+/g, '-') || 'all-india')
+        // one clean key per state: different spellings are merged, odd values fall under all-india
+        const key = stateBucket(j.state)
         counts[key] = (counts[key] || 0) + 1
       }
       const list = Object.entries(counts).map(([slug, count]) => ({ slug, count }))
